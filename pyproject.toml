@@ -1,29 +1,29 @@
 [project]
-name = "mexican-sign-language"
+name = "lsm-hand-tracker"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 dependencies = [
-    "fastapi>=0.115.12",
-    "uvicorn>=0.34.2",
-    "pandas>=2.2.3",
-    "scikit-learn>=1.6.1",
-    "mediapipe>=0.10.21",
-    "opencv-python>=4.11.0.86",
-    "python-multipart>=0.0.20",
-    "pydantic>=2.11.5",
+    "fastapi>=0.165.0",
+    "mediapipe>=1.2.3",
+    "opencv-python>=5.1.0.95",
+    "pandas>=3.1.1",
+    "pydantic>=2.14.4",
+    "python-multipart>=0.0.34",
+    "scikit-learn>=1.9.1",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
 dev = [
-    "notebook",
-    "ruff",
-    "python-dotenv",
-    "missingno",
-    "tabulate",
-    "pytest>=8.4.2",
-    "matplotlib>=3.10.1",
+    "imbalanced-learn>=0.14.2",
+    "matplotlib>=3.11.2",
+    "missingno>=0.5.2",
+    "notebook>=7.6.5",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "ruff>=0.17.6",
     "seaborn>=0.13.2",
-    "imbalanced-learn>=0.13.0",
+    "tabulate>=0.10.0",
 ]
