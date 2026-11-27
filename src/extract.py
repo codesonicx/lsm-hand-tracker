@@ -246,9 +246,17 @@ def save_video_features(output_path: Path, landmarks_array: np.ndarray, mask_arr
         temporary_path.unlink(missing_ok=True)
 
 def calculate_detection_statistics(masks: np.ndarray) -> dict:
-    left_hand = np.all(masks[:, 0:21], axis=1)
-    right_hand = np.all(masks[:, 21:42], axis=1)
-    pose = np.all(masks[:, 42:75], axis=1)
+    detected_groups = {}
+    start = 0
+
+    for feature, count in SELECTED_FEATURES.items():
+        end = start + count
+        detected_groups[feature] = np.all(masks[:, start:end], axis=1)
+        start = end
+
+    left_hand = detected_groups["left_hand_landmarks"]
+    right_hand = detected_groups["right_hand_landmarks"]
+    pose = detected_groups["pose_landmarks"]
 
     return {
         "left_hand_detected_frames": int(np.sum(left_hand)),
