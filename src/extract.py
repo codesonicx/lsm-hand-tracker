@@ -1,4 +1,3 @@
-#!bash
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
@@ -7,6 +6,10 @@ import cv2
 import numpy as np
 from pathlib import Path
 import csv
+import os
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from time import perf_counter
 
 # Global Variables
 PROJECT_DIR = Path(r"D:\Dev\MNA\lsm-hand-tracker")
@@ -46,7 +49,7 @@ MANIFEST_COLUMNS = [
 SCHEMA_VERSION = 1
 OVERWRITE_EXISTING = True
 PRINT_EVERY_FRAME = False
-MAX_WORKERS = 8
+MAX_WORKERS = max(1, (os.cpu_count() or 1) // 2)
 
 def inference_model_setup():
     BaseOptions = python.BaseOptions
@@ -310,6 +313,7 @@ def process_video_record(video_path: Path) -> dict:
     return record
 
 def process_dataset():
+    start_time = perf_counter()
     videos = sorted(RAW_DIR.rglob("*.mp4"))
 
     if not videos:
@@ -322,18 +326,45 @@ def process_dataset():
         writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_COLUMNS)
         writer.writeheader()
 
-        for index, video_path in enumerate(videos, start=1):
-            print(f"[{index}/{len(videos)}] {video_path.name}")
+        # Create a pool of worker threads.
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
 
-            record = process_video_record(video_path)
+            futures = []
 
-            writer.writerow(record)
-            manifest_file.flush()
+            # Submit all tasks without waiting for their results.
+            for video_path in videos:
+                future = executor.submit(process_video_record, video_path)
+                futures.append(future)
 
-            print(f"  Status: {record['status']}")
-            print(f"  Frames: {record['frames']}")
+            # Collect tasks in completion order.
+            # If no result is available, as_completed() blocks the main thread
+            # until a worker signals completion through a synchronization event.
+            # Workers continue processing independently without busy waiting.
+            for index, future in enumerate(as_completed(futures), start=1):
+                record = future.result()
 
-    print(f"Manifest saved: {MANIFEST_PATH}")
+                # Write results exclusively from the main thread.
+                writer.writerow(record)
+                manifest_file.flush()
+
+                print(f"[{index}/{len(videos)}] {record['video_id']}")
+                print(f"  Status: {record['status']}")
+                print(f"  Frames: {record['frames']}")
+
+                if record["status"] == "error":
+                    print(f"  Error: {record['error']}")
+
+    # Calculate overall pipeline performance.
+    elapsed_time = perf_counter() - start_time
+    videos_per_second = len(videos) / elapsed_time
+
+    print("\nPipeline summary:")
+    print(f"  Workers: {MAX_WORKERS}")
+    print(f"  Total videos: {len(videos)}")
+    print(f"  Execution time: {elapsed_time:.2f} seconds")
+    print(f"  Execution time: {elapsed_time / 60:.2f} minutes")
+    print(f"  Throughput: {videos_per_second:.2f} videos/second")
+    print(f"  Manifest saved: {MANIFEST_PATH}")
 
 def main():
     process_dataset()
