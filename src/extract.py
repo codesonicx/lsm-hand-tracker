@@ -323,6 +323,11 @@ def process_video_record(video_path: Path) -> dict:
 def process_dataset():
     start_time = perf_counter()
     videos = sorted(RAW_DIR.rglob("*.mp4"))
+    counts = {
+        "success": 0,
+        "skipped": 0,
+        "error": 0,
+    }
 
     if not videos:
         raise FileNotFoundError(f"No MP4 videos found in: {RAW_DIR}")
@@ -350,6 +355,7 @@ def process_dataset():
             # Workers continue processing independently without busy waiting.
             for index, future in enumerate(as_completed(futures), start=1):
                 record = future.result()
+                counts[record["status"]] += 1
 
                 # Write results exclusively from the main thread.
                 writer.writerow(record)
@@ -369,6 +375,9 @@ def process_dataset():
     print("\nPipeline summary:")
     print(f"  Workers: {MAX_WORKERS}")
     print(f"  Total videos: {len(videos)}")
+    print(f"  Successful: {counts['success']}")
+    print(f"  Skipped: {counts['skipped']}")
+    print(f"  Failed: {counts['error']}")
     print(f"  Execution time: {elapsed_time:.2f} seconds")
     print(f"  Execution time: {elapsed_time / 60:.2f} minutes")
     print(f"  Throughput: {videos_per_second:.2f} videos/second")
